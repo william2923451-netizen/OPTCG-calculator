@@ -46,6 +46,7 @@ def main():
 
     # 檢查還沒翻譯的片段（略過註解和 i18n 區塊本身）
     src = re.sub(r'<script id="i18n">.*?</script>', '', html, flags=re.S)
+    src = re.sub(r'/\*NOTR\*/.*?/\*ENDNOTR\*/', '', src, flags=re.S)   # 自己帶三種語言的字串（例如 John 鎖定說明）
     src = re.sub(r'/\*.*?\*/', '', src, flags=re.S)
     src = re.sub(r'(^|[\s;{}])//[^\n]*', r'\1', src)
     src = re.sub(r'<!--.*?-->', '', src, flags=re.S)
