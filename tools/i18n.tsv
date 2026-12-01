@@ -803,3 +803,10 @@
 確認	Apply	確定
 卡片語言會切換卡名和卡圖。選好後按「確認」才會套用並重新整理，盤面不會不見。	Card language switches card names and images. Changes apply when you tap "Apply"; the page reloads and your board is kept.	カード言語はカード名と画像を切り替えます。選んだら「確定」を押すと適用され、ページを再読み込みします。盤面は消えません。
 先打	Hit first:	先に狙う：
+場地	Stage	ステージ
+再攻擊一次	attacks again	もう一度アタック
+再攻擊，自己	attacks again, own	もう一度アタック、自分の
+張生命進手牌	Life into hand	枚のライフが手札へ
+從手上下	play from hand	手札から出す
+（已橫置，不會用）	(rested, not used)	（レスト中、使わない）
+）退	) returns	）戻す
