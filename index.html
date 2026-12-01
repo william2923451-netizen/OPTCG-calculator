@@ -111,6 +111,7 @@ button{font-family:var(--f-body);cursor:pointer;color:inherit}
 .evn{display:flex;align-items:center;gap:6px;flex:none}.evn button{width:36px;height:36px;padding:0;font-size:18px}.evn b{min-width:18px;text-align:center;font-family:var(--f-num)}
 .evpick{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
 .evp{text-align:left;padding:8px;color:var(--ink);display:flex;flex-direction:column;gap:2px;min-height:54px}
+.stkinds{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.stkinds button{flex:1 1 45%;min-height:40px}
 .evp.on{border-color:var(--c);box-shadow:inset 0 0 0 1px var(--c)}
 .evp b{font-size:13px;line-height:1.25}.evp small{color:var(--muted);font-size:12px}
 .manual summary{font-size:13px;color:var(--muted);cursor:pointer;margin-top:6px}
@@ -422,6 +423,10 @@ function fxOf(d){   // 一方目前生效的效果（領導者＋場上角色）
   const out=[]; if(fxOn(d,d.lid)) out.push({...EFX[d.lid],id:d.lid,where:'領導者'});
   (d.chars||[]).forEach((c,i)=>{if(fxOn(d,c.cid)) out.push({...EFX[c.cid],id:c.cid,where:'角色'+(i+1),ci:i,rest:c.rest,atk:c.atk});});
   if(d.stage&&d.stage.id&&!d.stage.rest&&fxOn(d,d.stage.id)) out.push({...EFX[d.stage.id],id:d.stage.id,where:'場地'});   // 橫置的場地效果已經用過
+  else if(d.stage&&!d.stage.id&&d.stage.kind&&!d.stage.rest&&!(d.fxOff||[]).includes('STAGE')){   // 手動設定的場地：照選的效果類型
+    const k=d.stage.kind, f=k==='sunny'?{sunny:{cap:7000}}:k==='merry'?{merry:Math.max(1,d.stage.n||1)}:k==='shark'?{shark:1}:k==='lead'?{myTurnLeader:{p:1000}}:null;
+    if(f) out.push({...f,stage:1,id:'STAGE',name:d.stage.name||'場地',where:'場地'});
+  }
   return out;
 }
 // 常駐力量調整（Sabo、Luffy & Ace）：own＝自己的回合；forceL＝當成領導者有貼 DON!!
@@ -866,7 +871,7 @@ function lockPlan(atks,don,def,lockP){
 // 自己回合可以多打的方式（v51）：Franky 領導者從手上下場地、Thousand Sunny 讓草帽角色再攻擊、EB02-061 Luffy 退 DON!! 再攻擊
 function ownVariants(d){
   const out=[{d,tag:'',dd:0}];
-  const live=d.stage&&d.stage.id&&!d.stage.rest;
+  const live=d.stage&&(d.stage.id||d.stage.kind)&&!d.stage.rest;
   if(fxOn(d,d.lid)&&EFX[d.lid]&&EFX[d.lid].frankyPlay&&!live){
     const ids=new Set();
     (d.evs||[]).forEach(v=>{if(v.n>0&&v.id&&EFX[v.id]&&EFX[v.id].stage) ids.add(v.id);});
@@ -1249,7 +1254,7 @@ function i18nStart(){
 }
 </script>
 <script>
-const APP_VERSION='v51';
+const APP_VERSION='v52';
 const S = {
   me:{ leader:5000, lda:false, lub:false, life:2, hand:4, c2:1, c1:2, evs:[], rush:[], don:10, defDon:0, lk:[], lke:[],
        chars:[{p:5000,atk:true,blk:false,da:false,ub:false},{p:7000,atk:true,blk:false,da:false,ub:false},{p:7000,atk:true,blk:false,da:false,ub:false},{p:3000,atk:false,blk:true,da:false,ub:false}] },
@@ -1587,8 +1592,8 @@ function renderZone(side){
   /*NOTR*/
   const fan='<svg viewBox="0 0 100 64" aria-hidden="true"><g class="fan">'+[-32,-16,0,16,32].map(a=>`<rect x="38" y="6" width="24" height="34" rx="3" transform="rotate(${a} 50 58)"/>`).join('')+'</g></svg>';
   const hand=`<button class="handbox" id="${side}-hand" data-open="hand" data-s="${side}" aria-label="${L3G((me?'我方':'對手')+'手牌 '+d.hand+' 張',(me?'Your':'Opponent')+' hand: '+d.hand,(me?'自分':'相手')+'の手札 '+d.hand+'枚')}">${fan}<span class="n">${d.hand}</span><span class="s">${handSub}</span></button>`;
-  const st=d.stage&&d.stage.id?d.stage:null, sn=st?stageName(st.id):'';
-  const stage=`<button class="stg${st?' on':''}${st&&st.rest?' used':''}" id="${side}-stage" data-open="stage" data-s="${side}" aria-label="${L3G((me?'我方':'對手')+'場地',(me?'Your':'Opponent')+' Stage',(me?'自分':'相手')+'のステージ')}: ${st?sn:'-'}">${st?`<span class="bgi" style="background-image:url('${imgFor(st.id)}')"></span><span>${st.rest?'橫・':''}${sn}</span>`:'<span class="em">場地</span>'}</button>`;
+  const st=d.stage&&(d.stage.id||d.stage.kind)?d.stage:null, sn=st?(st.id?stageName(st.id):(st.name||L3G('場地','Stage','ステージ'))):'';
+  const stage=`<button class="stg${st?' on':''}${st&&st.rest?' used':''}" id="${side}-stage" data-open="stage" data-s="${side}" aria-label="${L3G((me?'我方':'對手')+'場地',(me?'Your':'Opponent')+' Stage',(me?'自分':'相手')+'のステージ')}: ${st?sn:'-'}">${st?`${st.id?`<span class="bgi" style="background-image:url('${imgFor(st.id)}')"></span>`:''}<span>${st.rest?'橫・':''}${sn}</span>`:'<span class="em">場地</span>'}</button>`;
   const hp=(pos)=>`<button class="stat hp ${pos}" id="${side}-st-life" data-open="life" data-s="${side}"><span class="l">HP</span><span class="v">${d.life}</span><span class="s">${(()=>{const k=(d.lk||[]).slice(0,d.life).filter(v=>v==='e'||v>0);return k.length?'已知 '+k.map(v=>v==='e'?'事件':v/1000+'k').join(' '):'生命';})()}</span></button>`;
   const dn=(pos)=>`<button class="stat dn ${pos}" id="${side}-st-don" data-open="don" data-s="${side}"><span class="donbg" style="background-image:url('${DON_IMG}')"></span><span class="l">${me?'可貼DON!!':'剩餘DON!!'}</span><span class="v">${me?d.don:d.defDon}</span><span class="s">${me?'這回合':'下回合 '+d.nextDon}</span></button>`;
   const on=ldonOn(side);
@@ -1639,15 +1644,17 @@ function sw(path,label){
 const L3G=(zh,en,ja)=>({zh,en,ja})[(typeof I18N!=='undefined'&&I18N.ui)||'zh']||zh;
 // 場地（v51）
 function stageName(id){const e=META_EVS[id]; return (EFX_UI[id]&&EFX_UI[id].name)||(e?e.name.replace(/（Stage）$/,''):id);}
-function deckStages(side){
-  const d=S[side], ids=new Set(), isSt=id=>(META_EVS[id]&&META_EVS[id].stage)||(EFX_UI[id]&&EFX_UI[id].stage);
+function deckStages(side){   // 回傳 [{id,pct}]，pct＝這個領導者的牌組有放的比例（匯入牌組沒有比例）
+  const d=S[side], m=new Map(), isSt=id=>(META_EVS[id]&&META_EVS[id].stage)||(EFX_UI[id]&&EFX_UI[id].stage);
   const L=META_BY[d.lid];
-  if(d.dlist) Object.keys(d.dlist).forEach(id=>{if(isSt(id)) ids.add(id);});
-  else if(L&&L.all) L.all.split(',').forEach(t=>{const id=t.split(':')[0]; if(isSt(id)) ids.add(id);});
-  Object.keys(d.deckCnt||{}).forEach(id=>{if(isSt(id)) ids.add(id);});
-  if(!ids.size) Object.keys(EFX_UI).forEach(id=>{if(EFX_UI[id].stage) ids.add(id);});   // 沒有牌組資料時列出計算器認得的場地
-  return [...ids];
+  if(d.dlist) Object.keys(d.dlist).forEach(id=>{if(isSt(id)) m.set(id,null);});
+  else if(L&&L.all) L.all.split(',').forEach(t=>{const [id,p]=t.split(':'); if(isSt(id)) m.set(id,+p);});
+  Object.keys(d.deckCnt||{}).forEach(id=>{if(isSt(id)&&!m.has(id)) m.set(id,null);});
+  if(!m.size) Object.keys(EFX_UI).forEach(id=>{if(EFX_UI[id].stage) m.set(id,null);});   // 沒有牌組資料時列出計算器認得的場地
+  return [...m].map(([id,pct])=>({id,pct})).sort((a,b)=>(b.pct??101)-(a.pct??101));
 }
+const STAGE_KINDS=[['none','沒有效果','No effect','効果なし'],['sunny','角色再攻擊一次','A Character attacks again','キャラがもう一度アタック'],['merry','給 N 張 DON!!（各 +1000）','Give N DON!! (+1000 each)','ドン!!をN枚付与（各+1000）'],['shark','被攻擊時領導者 +1000','Leader +1000 when attacked','アタックされた時リーダー+1000'],['lead','自己回合領導者 +1000','Leader +1000 on your turn','自分のターンにリーダー+1000']];
+const stageTag=id=>{const f=EFX_UI[id]||{}; return f.sunny?L3G('再攻擊','re-attack','再アタック'):f.merry?L3G(`DON!!×${f.merry}`,`DON!!×${f.merry}`,`ドン!!×${f.merry}`):f.shark?L3G('防守 +1000','def +1000','防御+1000'):f.myTurnLeader?L3G('領導者 +1000','Leader +1000','リーダー+1000'):L3G('沒算','not calc.','計算外');};
 /*ENDNOTR*/
 function renderSheet(){
   if(!sheet) return;
@@ -1692,13 +1699,26 @@ function renderSheet(){
     title=who+'手牌'; body=handBody();   // i18n：手牌
   }else if(type==='stage'){
     /*NOTR*/
-    title=who+L3G('場地','Stage','ステージ'); const st=d.stage&&d.stage.id?d.stage:null, L=deckStages(side), ui=(typeof I18N!=='undefined'&&I18N.ui)||'zh';
+    title=who+L3G('場地','Stage','ステージ'); const st=d.stage&&(d.stage.id||d.stage.kind)?d.stage:null, L=deckStages(side), ui=(typeof I18N!=='undefined'&&I18N.ui)||'zh';
+    const btn=x=>`<button class="mpick${st&&st.id===x.id?' on':''}" id="${side}-stg-${x.id}" data-pickstage="${x.id}" aria-pressed="${!!(st&&st.id===x.id)}" aria-label="${stageName(x.id)}">
+      ${cardFace({name:stageName(x.id),color:'',img:imgFor(x.id)})}<small>${stageTag(x.id)}${x.pct!=null?` <b>${x.pct}%</b>`:''}</small></button>`;
+    const common=L.filter(x=>x.pct==null||x.pct>=RARE_PCT), rare=L.filter(x=>x.pct!=null&&x.pct<RARE_PCT);
     const tx=id=>{const f=EFX_UI[id]; return f?(ui==='en'?f.txtEn:ui==='ja'?f.txtJa:f.txt)||f.txt:L3G('計算器沒有算這張的效果','No calculated effect','計算に入れていない効果');};
-    body=`<div class="evpick notr">${L.map(id=>`<button class="evp${st&&st.id===id?' on':''}" id="${side}-stg-${id}" data-pickstage="${id}" aria-pressed="${!!(st&&st.id===id)}"><span class="bg" style="background-image:url('${imgFor(id)}')"></span><b>${stageName(id)}</b><small>${tx(id)}</small></button>`).join('')}</div>
-      <button class="ghost notr" id="${side}-stg-none" data-pickstage="" style="margin-top:8px">${L3G('沒有場地','No Stage','ステージなし')}</button>`+
-      (st?`<div class="sws notr">${sw(`${side}.stage.rest`,L3G('已橫置（效果這回合用過了）','Rested (effect already used this turn)','レスト（このターン効果使用済み）'))}</div>`:'')+
-      `<p class="note notr">${me?L3G('你的場地：Thousand Sunny 讓草帽角色再攻擊一次、Mini-Merry 給領導者和角色各 1 張 DON!!，算這回合打法時會試；Shark Submerge 3 在對手回合讓領導者 +1000。','Your Stage: Thousand Sunny lets a Straw Hat Character attack again and Mini-Merry gives DON!! to your Leader and Characters — both are tried for this turn; Shark Submerge 3 gives your Leader +1000 on the opponent\'s turn.','自分のステージ：Thousand Sunnyで麦わらキャラがもう一度アタック、Mini-Merryでリーダーとキャラにドン!!付与——このターンの打ち方で試します。Shark Submerge 3は相手のターンにリーダー+1000。')
-        :L3G('對手的場地：Shark Submerge 3 會讓他的領導者在你攻擊時 +1000；Thousand Sunny、Mini-Merry 算在他下回合打你。Franky 領導者還可以 DON!!−1 從手上下場地，計算器會自動試。','Opponent\'s Stage: Shark Submerge 3 gives his Leader +1000 when you attack; Thousand Sunny and Mini-Merry are used in his attack next turn. A Franky Leader can also play a Stage from hand with DON!!−1 — this is tried automatically.','相手のステージ：Shark Submerge 3はあなたのアタック時にリーダー+1000；Thousand SunnyとMini-Merryは次のターンの相手の攻めに使います。Franky リーダーはドン!!−1で手札からステージを出せるので自動で試します。')}</p>`;
+    body=`<div class="notr"><div class="sh-t">${L3G('從牌組選場地','Pick a Stage from the deck','デッキからステージを選ぶ')}</div>
+      <div class="mres">${common.map(btn).join('')}</div>
+      ${rare.length?`<button class="ghost rtoggle" id="${side}-stg-rare" data-rarechars="1" aria-expanded="${showRareChars}">${showRareChars?L3G('隱藏','Hide','隠す'):L3G('顯示','Show','表示')}${L3G(`不常用場地（不到 ${RARE_PCT}%，${rare.length} 張）`,` uncommon Stages (under ${RARE_PCT}%, ${rare.length})`,`あまり使われないステージ（${RARE_PCT}%未満、${rare.length}枚）`)}</button>
+      ${showRareChars?`<div class="mres">${rare.map(btn).join('')}</div>`:''}`:''}
+      ${st&&st.id?`<p class="note"><b>${stageName(st.id)}</b>：${tx(st.id)}</p>`:''}
+      <div class="sh-t">${L3G('手動設定','Manual','手動設定')}</div>
+      ${st&&!st.id?`<div class="st"><span class="stl">${L3G('名稱','Name','名前')}</span><input type="text" id="${side}-stg-name" data-text="${side}.stage.name" value="${(st.name||'').replace(/"/g,'&quot;')}" placeholder="${L3G('場地名稱（選填）','Stage name (optional)','ステージ名（任意）')}"></div>
+        <div class="seg stkinds" role="group" aria-label="${L3G('效果','Effect','効果')}">${STAGE_KINDS.map(k=>`<button id="${side}-stk-${k[0]}" data-stkind="${k[0]}" aria-pressed="${(st.kind||'none')===k[0]}">${L3G(k[1],k[2],k[3])}</button>`).join('')}</div>
+        ${st.kind==='merry'?stepper(`${side}.stage.n`,L3G('給幾張','How many','何枚'),1,1,5):''}`
+       :`<button class="ghost" id="${side}-stg-manual" data-stmanual="1">${L3G('手動輸入場地','Enter a Stage manually','ステージを手動入力')}</button>`}
+      <div class="row2"><button class="ghost" id="${side}-stg-none" data-pickstage="" style="margin-top:8px">${L3G('沒有場地','No Stage','ステージなし')}</button></div>
+      ${st?`<div class="sws">${sw(`${side}.stage.rest`,L3G('已橫置（效果這回合用過了）','Rested (effect already used this turn)','レスト（このターン効果使用済み）'))}</div>`:''}
+      <p class="note">${me?L3G('你的場地：Thousand Sunny 讓草帽角色再攻擊一次、Mini-Merry 給領導者和角色各 1 張 DON!!，算這回合打法時會試；Shark Submerge 3 在對手回合讓領導者 +1000。','Your Stage: Thousand Sunny lets a Straw Hat Character attack again and Mini-Merry gives DON!! to your Leader and Characters — both are tried for this turn; Shark Submerge 3 gives your Leader +1000 on the opponent\'s turn.','自分のステージ：Thousand Sunnyで麦わらキャラがもう一度アタック、Mini-Merryでリーダーとキャラにドン!!付与——このターンの打ち方で試します。Shark Submerge 3は相手のターンにリーダー+1000。')
+        :L3G('對手的場地：Shark Submerge 3 會讓他的領導者在你攻擊時 +1000；Thousand Sunny、Mini-Merry 算在他下回合打你。Franky 領導者還可以 DON!!−1 從手上下場地，計算器會自動試。','Opponent\'s Stage: Shark Submerge 3 gives his Leader +1000 when you attack; Thousand Sunny and Mini-Merry are used in his attack next turn. A Franky Leader can also play a Stage from hand with DON!!−1 — this is tried automatically.','相手のステージ：Shark Submerge 3はあなたのアタック時にリーダー+1000；Thousand SunnyとMini-Merryは次のターンの相手の攻めに使います。Franky リーダーはドン!!−1で手札からステージを出せるので自動で試します。')}
+        ${L3G('手動設定的「角色再攻擊一次」照 Thousand Sunny 算（力量 7000 以下的草帽角色）。','Manual "attacks again" works like Thousand Sunny (Straw Hat Character with 7000 power or less).','手動の「もう一度アタック」はThousand Sunnyと同じ扱い（パワー7000以下の麦わらキャラ）。')}</p></div>`;
     /*ENDNOTR*/
   }else if(type==='leader'){
     title=who+'領導者・手牌';
@@ -1783,6 +1803,8 @@ document.addEventListener('click',e=>{
   if(t.dataset.delrush!==undefined){S[t.dataset.s].rush.splice(+t.dataset.delrush,1);markTouched();renderRush();schedule();const a=$(`${t.dataset.s}-addrush`);if(a)a.focus();return;}
   if(t.dataset.addev){S[sheet.side][t.dataset.list||'evs'].push(t.dataset.addev==='blade'?{name:'刀',n:1,val:3000,cost:0,disc:1}:{name:'',n:1,val:2000,cost:1,disc:0});changed(true);return;}
   if(t.dataset.pickstage!==undefined){const d=S[sheet.side], id=t.dataset.pickstage; d.stage=id?{id,rest:d.stage&&d.stage.id===id?!!d.stage.rest:false}:null; changed(true); return;}
+  if(t.dataset.stmanual){S[sheet.side].stage={id:null,name:'',kind:'none',n:4,rest:false}; changed(true); const b=$(sheet.side+'-stg-name'); if(b)b.focus(); return;}
+  if(t.dataset.stkind){const st=S[sheet.side].stage; if(st){st.kind=t.dataset.stkind; changed(true); const b=$(t.id); if(b)b.focus();} return;}
   if(t.dataset.pickev){const L=S[sheet.side][t.dataset.list||'evs'], e=META_EVS[t.dataset.pickev]; if(e){const k=L.findIndex(v=>v.id===e.id); if(k>=0) L[k].n=Math.min(4,L[k].n+1); else if(L.length<8) L.push({id:e.id,name:e.name,n:1,val:e.val,cost:e.cost,disc:e.disc||0,gain:e.gain||0,note:e.note||''});} changed(true); return;}
   if(t.dataset.evn!==undefined){const L=S[sheet.side][t.dataset.list||'evs'], j=+t.dataset.evn; if(L[j]){L[j].n+= +t.dataset.d; if(L[j].n<=0) L.splice(j,1); else L[j].n=Math.min(4,L[j].n);} changed(true); return;}
   if(t.dataset.delev!==undefined){S[sheet.side][t.dataset.list||'evs'].splice(+t.dataset.delev,1);changed(true);return;}
@@ -2001,6 +2023,8 @@ function fxListUI(side){
   if(d.lid&&EFX_UI[d.lid]&&EFX_UI[d.lid].txt) out.push({id:d.lid,where:'領導者',f:EFX_UI[d.lid]});
   (d.chars||[]).forEach((c,i)=>{if(c.cid&&EFX_UI[c.cid]&&EFX_UI[c.cid].txt&&!out.some(x=>x.id===c.cid)) out.push({id:c.cid,where:'角色'+(i+1),f:EFX_UI[c.cid]});});
   if(d.stage&&d.stage.id&&EFX_UI[d.stage.id]) out.push({id:d.stage.id,where:'場地'+(d.stage.rest?'（已橫置，不會用）':''),f:EFX_UI[d.stage.id]});
+  else if(d.stage&&!d.stage.id&&d.stage.kind&&d.stage.kind!=='none'){const k=STAGE_KINDS.find(x=>x[0]===d.stage.kind)||STAGE_KINDS[0]; const n=d.stage.n||1, r=t=>t.replace('N',n);
+    out.push({id:'STAGE',where:'場地',f:{name:d.stage.name||'場地',txt:r(k[1]),txtEn:r(k[2]),txtJa:r(k[3])}});}
   return out;
 }
 function fxListHTML(){
