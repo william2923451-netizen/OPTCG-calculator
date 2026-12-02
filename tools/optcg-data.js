@@ -82,16 +82,21 @@
     }
     leaders.sort((a, b) => b.pilots - a.pilots);
     // 卡片資料：牌組裡出現過的角色、反擊事件、領導者
-    const ch = {}, ev = {}, ld = {};
+    const ch = {}, ev = {}, ld = {}, mx = {}, tx = {};
     for (const id in info) {
       const c = info[id];
       if (/LEADER/.test(c.type)) { ld[id] = [c.name, c.power / 1000, c.life || 4]; continue; }
       if (!used.has(id)) continue;
+      // 卡文（v55）：給「我的手牌」核對計算器有沒有寫到這張的效果
+      const t = (c.eff + (c.trig ? ' [Trigger] ' + c.trig : '')).replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+      if (t) tx[id] = t.slice(0, 400);
+      if (/EVENT/.test(c.type) && !counterOf(c)) mx[id] = [c.name, 'e', c.cost];   // 沒有 [Counter] 的事件
+      if (/STAGE/.test(c.type)) mx[id] = [c.name, 's', c.cost];                      // 場地的真正費用（ev 裡的是 Franky 反擊用）
       if (/CHARACTER/.test(c.type)) ch[id] = [c.name, c.power / 1000, c.cost, c.counter / 1000, flags(c), c.types];
       else if (/STAGE/.test(c.type)) ev[id] = [c.name + '（Stage）', 0, 3, 0, 's'];   // 只有 Franky 領導者時算反擊
       else { const ce = counterOf(c); if (ce) ev[id] = [c.name, c.cost, ce.val / 1000, ce.disc]; }
     }
-    return { v: 3, date: opts.date || new Date().toISOString().slice(0, 10), fmt, src: useSim ? 'sim' : 'tour', tourFmt, n: decks.length, simPilots: useSim ? sim.reduce((a, s) => a + s.decks.reduce((b, d) => b + (d.pilots || 0), 0), 0) : 0, leaders, ch, ev, ld, rare };
+    return { v: 3, date: opts.date || new Date().toISOString().slice(0, 10), fmt, src: useSim ? 'sim' : 'tour', tourFmt, n: decks.length, simPilots: useSim ? sim.reduce((a, s) => a + s.decks.reduce((b, d) => b + (d.pilots || 0), 0), 0) : 0, leaders, ch, ev, ld, rare, mx, tx };
   }
   function extractRaw(html) {   // 從 /decklists 的 HTML 抽出內嵌 JSON
     const m = html.match(/<script type="application\/json" id="decklists-initial-data">([\s\S]*?)<\/script>/);
