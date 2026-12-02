@@ -373,7 +373,8 @@ details ul{margin:8px 0 0;padding-left:20px;color:var(--muted)}
 // vsChar：只能對付角色的攻擊（計算時視為任一下都能用，偏樂觀）；leaderOnly：只加在領導者
 const EFX={
   'OP13-001':{name:'Luffy（紅綠）領導者',dpow:{val:2000,cost:1,n:'don5',needLdon:1},txt:'【DON!!×1】被攻擊時，活躍 DON!! 5 張以下：每橫置 1 張 DON!! +2000（領導者身上要有 DON!!）'},
-  'OP17-058':{name:'Kaido 領導者',dpow:{val:2000,cost:1,n:1,vsChar:1},debuff:{val:2000,don:1},txt:'被攻擊時 DON!!−1：攻擊的角色 −2000（每回合 1 次）'},
+  // DON!!−1 是把場上的 DON!! 退回（橫置的也可以），不用活躍 DON!!（v58 改成不佔活躍 DON!!）
+  /*NOTR*/'OP17-058':{name:'Kaido 領導者',dpow:{val:2000,cost:0,n:1,vsChar:1},debuff:{val:2000,don:1},txt:'被攻擊時 DON!!−1（橫置的 DON!! 也能退）：攻擊的角色 −2000（每回合 1 次）',txtEn:'On opponent\'s attack: DON!!−1 (rested DON!! count): attacking Character −2000 (once per turn)',txtJa:'相手のアタック時：ドン!!−1（レストでも可）、アタックキャラ−2000（ターン1回）'},/*ENDNOTR*/
   'OP05-098':{name:'Enel（黃）領導者',lifePlus:1,txt:'對手回合生命變 0 時補 1 血（再丟 1 張）'},
   'OP13-004':{name:'Sabo 領導者',ldon:1,txt:'生命 4 以上領導者 −1000；【DON!!×1】有 8 費以上角色時，領導者和全部角色 +1000'},
   'ST30-001':{name:'Luffy & Ace 領導者',txt:'有 7000 以上角色時領導者 −2000；對手回合 Luffy／Ace 角色 +3000'},
@@ -382,7 +383,7 @@ const EFX={
   'OP18-011':{name:'Nefeltari Vivi',oppTurnPow:6000,oppTurnBlk:1,txt:'對手回合變成阻擋者並 +6000；Animal＋Alabasta 角色 +1000'},
   'OP18-030':{name:'Nami',oppTurnPow:-2000,txt:'對手回合橫置時 −2000（比較好解）'},
   'OP18-071':{name:'Trebol',oppTurnPow:2000,oppTurnBlk:1,oppLid:'OP10-003',txt:'Sugar 領導者時，對手回合變成阻擋者並 +2000'},
-  'OP18-027':{name:'Zoro & Sogeking',leaderBase:{power:7000,lid:'OP18-022'},txt:'對手回合，貼 3 張以上 DON!! 且活躍的 Luffy 領導者基本力量變 7000（當成條件成立）'},
+  /*NOTR*/'OP18-027':{name:'Zoro & Sogeking',leaderBase:{power:7000,lid:'OP18-022'},don:{a:2},txt:'對手回合，貼 3 張以上 DON!! 且活躍的 Luffy 領導者基本力量變 7000（當成條件成立）；登場時 2 張 DON!! 設為活躍',txtEn:'Opponent\'s turn: an active Luffy Leader with 3+ DON!! has base power 7000 (assumed met); On Play: set 2 DON!! active',txtJa:'相手のターン：ドン!!3枚以上のアクティブなLuffyリーダーは元々のパワー7000（成立扱い）；登場時：ドン!!2枚アクティブ'},/*ENDNOTR*/
   'OP18-046':{name:'Mr.0 & Ms. All Sunday',turnBase:{power:7000,disc:1},txt:'被攻擊時丟 1 張：Baroque Works 領導者這回合基本力量變 7000'},
   'OP18-022':{name:'Luffy（綠）領導者',reAtk:{don:3},txt:'【DON!!×3】攻擊時可以回到活躍，再攻擊一次（下次重置不會回到活躍）'},
   'OP18-079':{name:'Spandam 領導者',lifeAct:{don:2,disc:1},txt:'起動：橫置 2 DON!! 和領導者、丟 1 張 CP 卡，補 1 血'},
@@ -410,7 +411,24 @@ const EFX={
   'OP16-015':{name:'Monkey.D.Luffy',dpow:{val:2000,disc:1,n:1,leaderOnly:1},txt:'被攻擊時丟 1 張 8000 角色：領導者基本力量變 7000'},
   'OP16-003':{name:'Edward.Newgate',myTurnLeader:{p:2000,da:1},txt:'自己回合領導者 +2000 並獲得雙重攻擊'},
   'ST30-012':{name:'Monkey.D.Luffy',restBlk:1,txt:'攻擊時橫置對手 1 隻阻擋者'},
-  'OP17-022':{name:'Shanks',restAll:1,txt:'登場時橫置對手全部角色（沒有阻擋者）'},
+  /*NOTR*/'OP17-022':{name:'Shanks',restAll:1,don:{a:2},txt:'登場時 2 張 DON!! 設為活躍，橫置對手全部角色（沒有阻擋者）',txtEn:'On Play: set 2 DON!! active, rest all opposing Characters (no Blockers)',txtJa:'登場時：ドン!!2枚アクティブ、相手キャラ全てレスト（ブロッカーなし）'},/*ENDNOTR*/
+  /*NOTR*/
+  // DON!! 增減（v58）：don.m＝登場時 DON!!−N 的代價；don.a＝登場時把 N 張 DON!! 設為活躍；don.g＝把 N 張橫置的 DON!! 貼上去（登場時或攻擊時）
+  // 速攻和「我的手牌」計算下牌時，實際花掉的 DON!!＝費用＋m−a，再多 g 張可貼（最多到這回合付費用橫置的張數）
+  'ST10-002':{name:'Luffy 領導者',ramp:1,ramp8:1,txt:'起動：場上 DON!! 0 張或 8 張以上時，加 1 張活躍 DON!!（每回合 1 次）',txtEn:'Activate: with 0 or 8+ DON!!, add 1 active DON!! (once per turn)',txtJa:'起動：ドン!!0枚か8枚以上ならアクティブで1枚追加（ターン1回）'},
+  'EB04-031':{name:'King',ramp:1,txt:'起動：加 1 張活躍 DON!!（每回合 1 次，DON!! 不到 10 張時）',txtEn:'Activate: add 1 active DON!! (once per turn, below 10 DON!!)',txtJa:'起動：アクティブでドン!!1枚追加（ターン1回、10枚未満）'},
+  'OP18-118':{name:'Monkey.D.Luffy',don:{a:3},txt:'登場時 3 張 DON!! 設為活躍',txtEn:'On Play: set 3 DON!! active',txtJa:'登場時：ドン!!3枚アクティブ'},
+  'OP13-027':{name:'Sanji',don:{a:2},txt:'登場時 2 張 DON!! 設為活躍',txtEn:'On Play: set 2 DON!! active',txtJa:'登場時：ドン!!2枚アクティブ'},
+  'OP10-067':{name:'Senor Pink',don:{m:1,a:1},txt:'登場時 DON!!−1，1 張 DON!! 設為活躍',txtEn:'On Play: DON!!−1, set 1 DON!! active',txtJa:'登場時：ドン!!−1、ドン!!1枚アクティブ'},
+  'EB04-030':{name:'Kaido',don:{m:2,rushOnly:1},txt:'登場時 DON!!−2 得到速攻（速攻實際多花 2 張 DON!!）',txtEn:'On Play: DON!!−2 to gain Rush (Rush costs 2 more DON!!)',txtJa:'登場時：ドン!!−2で速攻（速攻はドン!!2枚多く使う）'},
+  'OP17-062':{name:'Kaido',donRefund:2,txt:'自己回合 DON!! 退回時：加 1 張活躍 DON!!、1 張設為活躍（每回合 1 次，抵 2 張 DON!!−N）',txtEn:'Your turn, when DON!! is returned: +1 active DON!! and set 1 active (once per turn; offsets DON!!−N by 2)',txtJa:'自分のターン、ドン!!が戻った時：アクティブで1枚追加＋1枚アクティブ（ターン1回、ドン!!−Nを2枚相殺）'},
+  'ST01-011':{name:'Brook',don:{g:2},txt:'登場時把 2 張橫置的 DON!! 貼給領導者或 1 隻角色',txtEn:'On Play: give 2 rested DON!! to your Leader or a Character',txtJa:'登場時：レストのドン!!2枚をリーダーかキャラに付与'},
+  'OP12-015':{name:'Monkey.D.Luffy',don:{g:1},txt:'登場時把 1 張橫置的 DON!! 貼上去',txtEn:'On Play: give 1 rested DON!!',txtJa:'登場時：レストのドン!!1枚付与'},
+  'ST21-014':{name:'Monkey.D.Luffy',don:{g:1},txt:'攻擊時把 1 張橫置的 DON!! 貼上去',txtEn:'When Attacking: give 1 rested DON!!',txtJa:'アタック時：レストのドン!!1枚付与'},
+  'OP18-049':{name:'Mr.2.Bon.Kurei(Bentham)',don:{g:1},txt:'登場時把 1 張橫置的 DON!! 貼上去',txtEn:'On Play: give 1 rested DON!!',txtJa:'登場時：レストのドン!!1枚付与'},
+  'EB03-053':{name:'Nami',don:{g:1},txt:'登場時把 1 張橫置的 DON!! 貼給領導者',txtEn:'On Play: give 1 rested DON!! to your Leader',txtJa:'登場時：レストのドン!!1枚をリーダーに付与'},
+  'OP16-035':{name:'Roronoa Zoro',don:{g:3},txt:'登場時丟 1 張手牌，把 3 張橫置的 DON!! 貼給領導者',txtEn:'On Play: trash 1 to give 3 rested DON!! to your Leader',txtJa:'登場時：手札1枚捨ててレストのドン!!3枚をリーダーに付与'},
+  /*ENDNOTR*/
   'OP17-044':{name:'Captain John',john:1,txt:'Rocks 領導者、John 橫置時，對手只能攻擊 John'},
   'ST25-002':{name:'Cabaji',oppTurnPow:5000,txt:'對手回合 +5000'},
   'PRB02-001':{name:'Koby',oppTurnPow:1000,txt:'對手回合 +1000（海軍領導者）'},
@@ -775,22 +793,30 @@ function sideDef(d,blockers,dDon){
   return {fx:fxDefense(d,dDon),lifePlus:lp,turnBase:tbx,power:d.leader-(d.ldonFixed?1000:0)+statAdj(d,false).lead,life:d.life+(lp?1:0),blockers,c2:d.c2,c1:d.c1,evs:d.evs,dDon,unknown:!!d.unknown,hand:d.hand,pevs:d.pevs||[],cap2:d.deck?Math.max(0,d.deck.c2-d.c2):null,cap1:d.deck?Math.max(0,d.deck.c1-d.c1):null,lk:(d.lk||[]).slice(0,d.life),lke:(d.lke||[]).slice(0,d.life)};
 }
 // 試每種「下幾隻速攻」：費用從 DON!! 扣，剩下的再分配
-function rushPlans(list,don,room,fn){
-  const rs=list.filter(v=>v.n>0), u=new Array(rs.length).fill(0);
-  (function rec(j,cost,cnt){
+// 速攻實際花掉的 DON!!（v58）：費用＋登場 DON!!−N−登場設為活躍；登場／攻擊時貼橫置 DON!! 的張數另外加回（最多到付費用橫置的張數）
+function rushNet(r){const f=(r.id&&EFX[r.id]&&EFX[r.id].don)||{}, a=Math.min(f.a||0,r.cost); return {m:f.m||0,net:r.cost+(f.m||0)-a,give:Math.min(f.g||0,r.cost-a)};}
+function rushPlans(list,don,room,fn,refund){
+  const rs=list.filter(v=>v.n>0), u=new Array(rs.length).fill(0), nets=rs.map(rushNet);
+  (function rec(j,cost,cnt,spent,mm){
     if(j===rs.length){
       const extra=[]; u.forEach((n,q)=>{for(let k=0;k<n;k++) extra.push({name:'速攻 '+(rs[q].name?rs[q].name+' ':'')+rs[q].cost+'C/'+rs[q].p,p:rs[q].p,da:rs[q].da,ub:rs[q].ub,ci:null,restAll:!!(rs[q].id&&EFX[rs[q].id]&&EFX[rs[q].id].restAll),restBlk:!!(rs[q].id&&EFX[rs[q].id]&&EFX[rs[q].id].restBlk)});});
-      fn(extra,don-cost,cnt,u.map((n,q)=>n?`${rs[q].name?rs[q].name+' ':''}${rs[q].cost}C/${rs[q].p}×${n}`:'').filter(Boolean).join('、'),cost);
+      const used=Math.max(0,spent-Math.min(refund||0,mm));   // OP17-062 Kaido：DON!! 退回時補 2 張活躍（每回合 1 次）
+      if(used>don) return;
+      fn(extra,don-used,cnt,u.map((n,q)=>n?`${rs[q].name?rs[q].name+' ':''}${rs[q].cost}C/${rs[q].p}×${n}`:'').filter(Boolean).join('、'),used);
       return;
     }
-    for(let e=0;e<=rs[j].n;e++){ if(cost+e*rs[j].cost>don||cnt+e>room) break; u[j]=e; rec(j+1,cost+e*rs[j].cost,cnt+e); }
+    for(let e=0;e<=rs[j].n;e++){ if(cost+e*rs[j].cost>don||cnt+e>room) break; u[j]=e; rec(j+1,cost+e*rs[j].cost,cnt+e,spent+e*(nets[j].net-nets[j].give),mm+e*nets[j].m); }
     u[j]=0;
-  })(0,0,0);
+  })(0,0,0,0,0);
   return rs.length;
 }
+const sideRefund=d=>(d.chars||[]).some(c=>c.cid&&EFX[c.cid]&&EFX[c.cid].donRefund&&fxOn(d,c.cid))?2:0;
 
 // 對手下回合打你：dead＝這回合被你解掉的角色；dDon＝你留下來付反擊事件的 DON!!
 function survival(S,dead,myBlockers,myHand,dDon,withView){
+  // 對手場上有 King（EB04-031）：他的回合起動加 1 張活躍 DON!!（DON!! 還沒滿 10 張時才有用，v58）
+  { const nd=S.op.nextDon, r=fxOf(S.op).filter(f=>f.ramp&&!(dead&&f.ci!=null&&dead.includes(f.ci))&&(!f.ramp8||nd>=8||nd===0)).reduce((a,f)=>a+f.ramp,0);
+    if(r&&nd<10) S={...S,op:{...S.op,nextDon:Math.min(10,nd+r)}}; }
   if(S.me.stageLate) S={...S,me:{...S.me,stage:S.me.stageLate}};   // 攻擊完才下的場地（v56）只影響對手回合
   const survDef=sideDef(S.me,myBlockers,dDon); survDef.hand=myHand;
   const opAtk=sideAttackers(S.op,'對手',dead,true,true);
@@ -819,7 +845,7 @@ function survival(S,dead,myBlockers,myHand,dDon,withView){
       if(!cnt&&(!base||cmpR(r,base)<0)) base=r;
       if(!worst||cmpR(r,worst)<0){worst=r;rushTxt=txt;}
     }
-  });
+  },sideRefund(S.op));
   // 對手視角：他不知道你的手牌與生命卡，用同一套「未知手牌」算法找他的最大壓力配法
   let view=null,viewA=null,viewRush='';
   if(withView){
@@ -831,7 +857,7 @@ function survival(S,dead,myBlockers,myHand,dDon,withView){
       const vd=blkAdj(opAtk.concat(extra),vDef);
       const R=johnMe?[lockPlan(opAtk.concat(extra),don,vd,myJohnP)||analyze([],0,vd)[0]]:analyze(opAtk.concat(extra),don,vd);
       if(!view||cmpR(R[0],view)<0){view=R[0];viewA=R.slice(0,5);viewRush=txt;view.realDef=blkAdj(opAtk.concat(extra),survDef);}
-    });
+    },sideRefund(S.op));
     if(view) view.real=defend(view.atks,view.realDef||survDef);   // 這個配法打你實際的手牌（Shanks 登場橫置等也算）
   }
   return {worst,base,rushTxt,opHasRush:nr>0,view,viewA,viewRush,johnMe};
@@ -955,7 +981,7 @@ function calcBase(S,fast){   // fast：只算最佳配法和下回合存活（�
     const R=analyzeV(S.me,'我方',null,false,false,extra,don,atkDef,true);
     if(!cnt) myBase=R[0];
     if(!best||cmpR(R[0],best)<0){best=R[0];A=R.slice(0,5);myRushTxt=txt;myRushCnt=cnt;myExtra=extra;myRushCost=cost;}
-  });
+  },sideRefund(S.me));
   // 對手的 John 鎖定：先打 John 的打法取代全打臉
   const johnP=(d,own)=>{const i=d.chars.findIndex(c=>c.cid==='OP17-044'); if(i<0) return 0; const c=d.chars[i]; return Math.max(0,c.p+statAdj(d,own).ch[i]+(own?0:oppTurnChar(d,c).pow));};
   if(johnOp&&best){ const L=lockPlan(meAtk.concat(myExtra),Math.max(0,S.me.don-myRushCost),atkDef,johnP(S.op,false)); if(L){best=L;A=[L];} }
@@ -1068,9 +1094,10 @@ function calcBase(S,fast){   // fast：只算最佳配法和下回合存活（�
   const meDR=(S.me.deckRush||[]).filter(r=>r.n>0);
   if(meDR.length&&!best.lethal&&S.me.chars.length<5){
     for(const r of meDR){
-      if(r.cost>S.me.don) continue;
+      const rn=rushNet(r), used=Math.max(0,rn.net-rn.give-Math.min(sideRefund(S.me),rn.m));
+      if(r.cost>S.me.don||used>S.me.don) continue;
       const rf=r.id&&EFX[r.id]||{};
-      const R=analyze(meAtk.concat([{name:'速攻 '+r.name,p:r.p,da:r.da,ub:r.ub,ci:null}]),S.me.don-r.cost,rf.restAll?{...atkDef,blockers:0}:atkDef)[0];
+      const R=analyze(meAtk.concat([{name:'速攻 '+r.name,p:r.p,da:r.da,ub:r.ub,ci:null}]),S.me.don-used,rf.restAll?{...atkDef,blockers:0}:atkDef)[0];
       if(R.lethal) threats.me.push({name:r.name,cost:r.cost,p:r.p,atks:R.atks});
     }
   }
@@ -1169,9 +1196,13 @@ function koSearch(S,B,budget,progress){
 // 排序：能斬殺 → 下回合守得住 → 對手最少要丟的牌多 → 下的牌少（留手牌）。
 function applyPlays(S,plays){
   const me={...S.me,chars:S.me.chars.slice(),evs:S.me.evs.map(v=>({...v})),rush:[]};
-  let op=S.op;
+  let op=S.op, rested=0, mm=0;
   for(const x of plays){
     me.don=Math.max(0,me.don-x.pay); me.hand=Math.max(0,me.hand-1);
+    // DON!! 增減（v58）：登場設為活躍加回、DON!!−N 扣掉、貼橫置 DON!!（最多到付費用橫置的張數）
+    if(x.kind==='char'){ const f=(EFX[x.id]&&EFX[x.id].don)||{}, a=Math.min(f.a||0,x.pay);
+      const m=(f.rushOnly&&x.mode!=='rush')?0:(f.m||0); me.don=Math.max(0,me.don+a-m); rested+=x.pay-a; mm+=m; const g=Math.min(f.g||0,rested); me.don+=g; rested-=g; }
+    else rested+=x.pay;
     if(x.cnt==='c2') me.c2=Math.max(0,me.c2-1); else if(x.cnt==='c1') me.c1=Math.max(0,me.c1-1);
     else if(x.cnt){const e=me.evs.find(v=>v.id===x.cnt); if(e) e.n=Math.max(0,e.n-1);}
     if(x.kind==='char') me.chars.push({p:x.p,atk:x.mode==='rush',blk:x.mode==='rush'?false:x.blk,da:x.da,ub:x.ub,cid:x.id,cost:x.cost,name:x.name,bp:x.p,types:x.types||'',rest:false,pname:'（手牌）'+x.name});
@@ -1180,6 +1211,7 @@ function applyPlays(S,plays){
     if(x.restAll) op={...op,chars:op.chars.map(c=>({...c,rest:true}))};
     if(x.restN){ let k=x.restN; op={...op,chars:op.chars.map(c=>{ if(k>0&&!c.rest&&oppTurnChar(op,c).blk){k--; return {...c,rest:true};} return c;})}; }
   }
+  if(mm) me.don+=Math.min(sideRefund(me),mm);
   return {...S,me,op};
 }
 function handPlan(S,budget){
@@ -1348,7 +1380,7 @@ function i18nStart(){
 }
 </script>
 <script>
-const APP_VERSION='v57';
+const APP_VERSION='v58';
 const S = {
   me:{ leader:5000, lda:false, lub:false, life:2, hand:4, c2:1, c1:2, evs:[], rush:[], don:10, defDon:0, lk:[], lke:[],
        chars:[{p:5000,atk:true,blk:false,da:false,ub:false},{p:7000,atk:true,blk:false,da:false,ub:false},{p:7000,atk:true,blk:false,da:false,ub:false},{p:3000,atk:false,blk:true,da:false,ub:false}] },
@@ -1796,7 +1828,7 @@ function handPlays(){
   for(const {id,n} of d.hcards||[]){
     const c=handCard(id); if(!c) continue; const f=fxOnUI(d,id)&&EFX_UI[id]||{};
     if(c.kind==='char'){
-      const modes=[]; if(c.rush) modes.push('rush'); if(c.blk||f.restAll||f.myTurnLeader) modes.push('hold'); if(!modes.length) continue;
+      const modes=[]; if(c.rush) modes.push('rush'); if(c.blk||f.restAll||f.myTurnLeader||f.don) modes.push('hold'); if(!modes.length) continue;
       const cnt=c.counter===2000?'c2':c.counter===1000?'c1':null;
       for(let k=0;k<Math.min(n,c.blk?2:1);k++) out.push({id,name:c.name,kind:'char',cost:c.cost,pay:c.cost,p:c.p,blk:c.blk,da:c.da,ub:c.ub,types:c.types||'',cnt,modes,restAll:!!f.restAll});
     }else if(c.kind==='stage'){

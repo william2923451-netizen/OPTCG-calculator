@@ -85,7 +85,7 @@
     const ch = {}, ev = {}, ld = {}, mx = {}, tx = {};
     for (const id in info) {
       const c = info[id];
-      if (/LEADER/.test(c.type)) { ld[id] = [c.name, c.power / 1000, c.life || 4]; continue; }
+      if (/LEADER/.test(c.type)) { ld[id] = [c.name, c.power / 1000, c.life || 4]; if (by[id]) tx[id] = c.eff.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim().slice(0, 400); continue; }
       if (!used.has(id)) continue;
       // 卡文（v55）：給「我的手牌」核對計算器有沒有寫到這張的效果
       const t = (c.eff + (c.trig ? ' [Trigger] ' + c.trig : '')).replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
